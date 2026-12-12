@@ -52,7 +52,14 @@ A real-time embedded voltmeter built on the **STM32F401RE Nucleo-64 (MB1136)** m
 4. **Display Rendering:** Formatted strings (`sprintf`) and filled rectangle primitives update the SSD1306 frame buffer and push the frame to the screen via `ssd1306_UpdateScreen()`.
 
 ---
+## Hardware Verification
 
+Full-range linear voltage sweep tested from `0 V` to `3.3 V` across the 12-bit ADC scale (`0–4095`):
+
+| Low Scale (`0.24 V` / `7%`) | Midpoint (`1.62 V` / `49%`) | Full Scale (`3.29 V` / `99%`) |
+| :---: | :---: | :---: |
+| ![Low Voltage Reading](media/voltmeter-low.jpg) | ![Midpoint Voltage Reading](media/voltmeter-mid.jpg) | ![Full Scale Voltage Reading](media/voltmeter-high.jpg) |
+| `RAW ADC: 300 / 4095` | `RAW ADC: 2016 / 4095` | `RAW ADC: 4092 / 4095` |
 ## Project Structure
 
 ```text
