@@ -61,17 +61,24 @@ Full-range linear voltage sweep tested from `0 V` to `3.3 V` across the 12-bit A
 | ![Low Voltage Reading](voltmeter_low.jpg) | ![Midpoint Voltage Reading](voltmeter_medium.jpg) | ![Full Scale Voltage Reading](voltmeter_high.jpg) |
 | `RAW ADC: 300 / 4095` | `RAW ADC: 2016 / 4095` | `RAW ADC: 4092 / 4095` |
 ## Project Structure
+## Project Structure
 
 ```text
-├── Core/
-│   ├── Inc/
-│   │   ├── main.h
-│   │   ├── ssd1306.h
-│   │   └── ssd1306_fonts.h
-│   └── Src/
-│       ├── main.c              # Main application loop, ADC polling, and OLED UI logic
-│       ├── ssd1306.c           # SSD1306 I2C driver implementation
-│       ├── ssd1306_fonts.c     # Bitmap font definitions
-│       └── stm32f4xx_hal_msp.c # Peripheral low-level hardware initialization
-├── Drivers/                    # STM32F4xx HAL & CMSIS libraries
-└── oled_project.ioc            # STM32CubeMX hardware configuration file
+├── main.c                      # Main application loop, ADC polling, and OLED UI logic
+├── main.h                      # Pin definitions and global peripheral declarations
+├── ssd1306.c                   # SSD1306 I2C OLED driver implementation
+├── ssd1306.h                   # SSD1306 driver header and display primitives
+├── stm32f4xx_hal_msp.c         # Low-level MCU peripheral initialization (ADC1, I2C1, GPIO)
+├── stm32f4xx_hal_conf.h        # STM32F4xx HAL module configuration
+├── stm32f4xx_it.c              # Cortex-M4 system and peripheral interrupt handlers
+├── stm32f4xx_it.h              # Interrupt handler prototypes
+├── system_stm32f4xx.c          # CMSIS system clock configuration
+├── startup_stm32f401retx.s     # Vector table and reset startup assembly code
+├── syscalls.c                  # Minimal newlib system call stubs
+├── sysmem.c                    # Heap memory management (_sbrk)
+├── STM32F401RETX_FLASH.ld      # Flash memory linker script
+├── STM32F401RETX_RAM.ld        # RAM linker script
+├── oled_project.ioc            # STM32CubeMX hardware pinout & clock configuration
+├── voltmeter_low.jpg           # Hardware verification photo (0.24 V)
+├── voltmeter_medium.jpg        # Hardware verification photo (1.62 V)
+└── voltmeter_high.jpg          # Hardware verification photo (3.29 V)
