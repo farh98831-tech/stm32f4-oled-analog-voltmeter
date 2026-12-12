@@ -58,7 +58,7 @@ Full-range linear voltage sweep tested from `0 V` to `3.3 V` across the 12-bit A
 
 | Low Scale (`0.24 V` / `7%`) | Midpoint (`1.62 V` / `49%`) | Full Scale (`3.29 V` / `99%`) |
 | :---: | :---: | :---: |
-| ![Low Voltage Reading](voltmeter_low.jpg) | ![Midpoint Voltage Reading](voltmeter_mid.jpg) | ![Full Scale Voltage Reading](voltmeter_high.jpg) |
+| ![Low Voltage Reading](voltmeter_low.jpg) | ![Midpoint Voltage Reading](voltmeter_medium.jpg) | ![Full Scale Voltage Reading](voltmeter_high.jpg) |
 | `RAW ADC: 300 / 4095` | `RAW ADC: 2016 / 4095` | `RAW ADC: 4092 / 4095` |
 ## Project Structure
 
