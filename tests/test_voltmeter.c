@@ -133,6 +133,27 @@ static void check_error_frame(void)
     }
 }
 
+/* Render an independent text expectation through the same font driver. */
+static void check_full_scale_text(void)
+{
+    uint8_t actual[8][128];
+    memcpy(actual, screen, sizeof actual);
+    char voltage[32];
+    unsigned int cv = (VOLTMETER_VREF_MV + 5U) / 10U;
+    snprintf(voltage, sizeof voltage, "VOLT: %u.%02u V (100%%)", cv / 100U, cv % 100U);
+
+    ssd1306_Fill(0);
+    ssd1306_SetCursor(4, 4);
+    ssd1306_WriteString("ANALOG VOLTMETER", 1);
+    ssd1306_SetCursor(4, 20);
+    ssd1306_WriteString(voltage, 1);
+    ssd1306_SetCursor(4, 32);
+    ssd1306_WriteString("RAW ADC: 4095 / 4095", 1);
+    ssd1306_DrawBar(4, 46, 120, 14, 100);
+    assert(ssd1306_UpdateScreen() == HAL_OK);
+    assert(memcmp(actual, screen, sizeof actual) == 0);
+}
+
 static void test_readings(void)
 {
     memset(&conversion, 0, sizeof conversion);
@@ -140,8 +161,7 @@ static void test_readings(void)
     assert(voltmeter_refresh(&adc, &bus) == VOLTMETER_OK);
     assert(conversion.reads == 1 && conversion.stops == 1);
     assert(pixel(122, 52)); /* Full bar */
-    uint8_t full[8][128];
-    memcpy(full, screen, sizeof screen);
+    check_full_scale_text();
 
     conversion.start = HAL_BUSY;
     check_error_frame();
@@ -159,7 +179,7 @@ static void test_readings(void)
 
     conversion.raw = 4095;
     assert(voltmeter_refresh(&adc, &bus) == VOLTMETER_OK);
-    assert(memcmp(full, screen, sizeof full) == 0);
+    check_full_scale_text();
     conversion.raw = 2048;
     assert(voltmeter_refresh(&adc, &bus) == VOLTMETER_OK);
     assert(pixel(63, 52) && !pixel(64, 52)); /* 59 of 118 interior pixels */

@@ -2,6 +2,7 @@ name: Voltmeter checks
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -17,6 +18,7 @@ jobs:
         with:
           persist-credentials: false
       - run: make test sanitize
+      - run: make test VREF_MV=3276
 
   firmware:
     name: Cortex-M4 firmware
@@ -32,3 +34,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
       - run: make deps
       - run: make -j2 firmware
+      - name: Save firmware and link map
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: voltmeter-f401re-3300mV
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            build/firmware-3300/oled_project.elf
+            build/firmware-3300/oled_project.bin
+            build/firmware-3300/oled_project.map

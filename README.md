@@ -20,6 +20,10 @@ Use a 10 kΩ linear potentiometer and a 3.3 V compatible I²C display with 7-bit
 
 ## Build the firmware
 
+### Download a build
+
+Open a successful [GitHub Actions run](https://github.com/farh98831-tech/stm32f4-oled-analog-voltmeter/actions/workflows/ci.yml) for the revision you want. Download the `voltmeter-f401re-3300mV` artifact and extract it. Each build includes the ELF, binary and link map for the 3.300 V setting. Artifacts are retained for 14 days. Only flash firmware from a revision you trust.
+
 ### GNU Make
 
 From the repository root, use Git, GNU Make, a POSIX shell and Arm GNU Toolchain with newlib-nano. On Ubuntu, install `git make gcc-arm-none-eabi libnewlib-arm-none-eabi`.
@@ -58,14 +62,15 @@ The endpoint scaling is `volts = raw × VREF / 4095`. Rounding can show 100% bef
 
 ## Run the tests
 
-A host C11 compiler and GNU Make are sufficient for the first command. The second needs AddressSanitizer and UndefinedBehaviorSanitizer support.
+A host C11 compiler and GNU Make are sufficient for both test commands. The sanitizer target needs AddressSanitizer and UndefinedBehaviorSanitizer support.
 
 ```sh
 make test
+make test VREF_MV=3276
 make sanitize
 ```
 
-The tests run the production conversion and display code against a simulated ADC and I²C bus. They check every 12-bit code, invalid readings, ADC start/poll/stop errors, graphics clipping and recovery after failed commands or page writes. GitHub Actions also cross-compiles the firmware. Bench testing is still required to establish accuracy and recovery on a particular board.
+The tests run the production conversion and display code against a simulated ADC and I²C bus. They check every 12-bit code, invalid readings, ADC start/poll/stop errors, graphics clipping and recovery after failed commands or page writes. GitHub Actions runs these checks and cross-compiles the firmware on pull requests and pushes to `main`. Bench testing is still required to establish accuracy and recovery on a particular board.
 
 ## Check the hardware
 

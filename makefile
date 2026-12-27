@@ -71,18 +71,18 @@ $(TARGET).bin: $(TARGET).elf
 
 TEST_SRC := tests/test_voltmeter.c Core/Src/voltmeter.c Core/Src/ssd1306.c
 TEST_DEPS := $(TEST_SRC) tests/fakes/stm32f4xx_hal.h Core/Inc/voltmeter.h Core/Inc/ssd1306.h makefile
-TEST_FLAGS := -std=c11 -Itests/fakes -ICore/Inc -Wall -Wextra -Werror -Wformat=2 -Wpedantic
+TEST_FLAGS := -DVOLTMETER_VREF_MV=$(VREF_MV) -std=c11 -Itests/fakes -ICore/Inc -Wall -Wextra -Werror -Wformat=2 -Wpedantic
 
-test: build/test_voltmeter
+test: build/test_voltmeter-$(VREF_MV)
 	./$<
 
-sanitize: build/test_sanitize
+sanitize: build/test_sanitize-$(VREF_MV)
 	./$<
 
-build/test_voltmeter: $(TEST_DEPS) | build
+build/test_voltmeter-$(VREF_MV): $(TEST_DEPS) | build
 	$(CC) $(TEST_FLAGS) -O2 $(TEST_SRC) -o $@
 
-build/test_sanitize: $(TEST_DEPS) | build
+build/test_sanitize-$(VREF_MV): $(TEST_DEPS) | build
 	$(CC) $(TEST_FLAGS) -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
 		-fno-omit-frame-pointer $(TEST_SRC) -o $@
 
