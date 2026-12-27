@@ -21,8 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "ssd1306.h"
-#include <stdio.h>
+#include "voltmeter.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -77,7 +76,10 @@ int main(void)
   /* MCU Configuration--------------------------------------------------------*/
 
   /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
-  HAL_Init();
+  if (HAL_Init() != HAL_OK)
+  {
+    Error_Handler();
+  }
 
   /* USER CODE BEGIN Init */
 
@@ -95,45 +97,15 @@ int main(void)
   MX_ADC1_Init();
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
-  ssd1306_Init(&hi2c1);
-    ssd1306_Fill(0);
 
-    ssd1306_SetCursor(4, 4);
-    ssd1306_WriteString("ANALOGE VOLTMETER", 1);
-    ssd1306_UpdateScreen();
-
-    char line1[22];
-    char line2[22];
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  HAL_ADC_Start(&hadc1);
-	      HAL_ADC_PollForConversion(&hadc1, 10);
-	      uint32_t raw = HAL_ADC_GetValue(&hadc1);
-
-	      /* 2. Scale raw count to millivolts (0..3300) and percentage (0..100) */
-	      uint32_t mv = (raw * 3300UL) / 4095UL;
-	      uint8_t pct = (uint8_t)((raw * 100UL) / 4095UL);
-
-	      /* 3. Format strings (dividing remainder by 10 gives 2 decimal places) */
-	      snprintf(line1, sizeof(line1), "VOLT: %lu.%02lu V (%3u%%)",
-	               mv / 1000UL, (mv % 1000UL) / 10UL, pct);
-	      snprintf(line2, sizeof(line2), "RAW ADC: %4lu / 4095", raw);
-
-	      /* 4. Draw text + live horizontal progress bar and push to OLED */
-	      ssd1306_SetCursor(4, 20);
-	      ssd1306_WriteString(line1, 1);
-
-	      ssd1306_SetCursor(4, 32);
-	      ssd1306_WriteString(line2, 1);
-
-	      ssd1306_DrawBar(4, 46, 120, 14, pct);
-	      ssd1306_UpdateScreen();
-
-	      HAL_Delay(50);
+    VoltmeterStatus status = voltmeter_refresh(&hadc1, &hi2c1);
+    HAL_Delay(status == VOLTMETER_DISPLAY_ERROR ? 500U : 50U);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

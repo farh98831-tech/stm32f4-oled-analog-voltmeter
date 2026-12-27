@@ -1,94 +1,90 @@
-################################################################################
-# Automatically-generated file. Do not edit!
-# Toolchain: GNU Tools for STM32 (14.3.rel1)
-################################################################################
+# GNU Make, POSIX shell. The host tests have no STM32 toolchain dependencies.
+.DEFAULT_GOAL := firmware
+.DELETE_ON_ERROR:
+.PHONY: firmware deps test sanitize clean
 
--include ../makefile.init
+CROSS_COMPILE ?= arm-none-eabi-
+ARM_CC := $(CROSS_COMPILE)gcc
+CPU := -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
+LINKER := STM32F401RETX_FLASH.ld
+VREF_MV ?= 3300
+OUT := build/firmware-$(VREF_MV)
+TARGET := $(OUT)/oled_project
 
-RM := rm -rf
+# STM32CubeF4 v1.28.3 matches oled_project.ioc. Reuse CubeMX drivers if present.
+CUBE_REV := 94cae6e83f00e276a11957e7833c01ac3d0bd7af
+SDK := .deps/STM32CubeF4
+CUBE_DIR ?= $(if $(wildcard Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h),.,$(SDK))
+HAL := $(CUBE_DIR)/Drivers/STM32F4xx_HAL_Driver
+CMSIS := $(CUBE_DIR)/Drivers/CMSIS
 
-# All of the sources participating in the build are defined here
--include sources.mk
--include Drivers/STM32F4xx_HAL_Driver/Src/subdir.mk
--include Core/Startup/subdir.mk
--include Core/Src/subdir.mk
--include objects.mk
+deps:
+	@test -d $(SDK)/.git || git clone --filter=blob:none --sparse --depth 1 \
+		--branch v1.28.3 https://github.com/STMicroelectronics/STM32CubeF4.git $(SDK)
+	@test "$$(git -C $(SDK) rev-parse HEAD)" = "$(CUBE_REV)" || \
+		{ echo "Unexpected STM32CubeF4 revision in $(SDK)"; exit 1; }
+	git -C $(SDK) sparse-checkout set Drivers
+	git -C $(SDK) submodule update --init --depth 1 -- \
+		Drivers/CMSIS/Device/ST/STM32F4xx Drivers/STM32F4xx_HAL_Driver
 
-ifneq ($(MAKECMDGOALS),clean)
-ifneq ($(strip $(S_DEPS)),)
--include $(S_DEPS)
+APP := main voltmeter ssd1306 stm32f4xx_hal_msp stm32f4xx_it syscalls sysmem system_stm32f4xx
+MODULES := hal hal_adc hal_adc_ex hal_cortex hal_dma hal_dma_ex hal_exti hal_flash \
+           hal_flash_ex hal_flash_ramfunc hal_gpio hal_i2c hal_i2c_ex hal_pwr \
+           hal_pwr_ex hal_rcc hal_rcc_ex
+HAL_OBJECTS := $(addprefix $(OUT)/stm32f4xx_,$(addsuffix .o,$(MODULES)))
+OBJECTS := $(addprefix $(OUT)/,$(addsuffix .o,$(APP))) $(HAL_OBJECTS) $(OUT)/startup.o
+DEFINES := -DSTM32F401xE -DUSE_HAL_DRIVER -DVOLTMETER_VREF_MV=$(VREF_MV)
+INCLUDES := -ICore/Inc -isystem $(HAL)/Inc -isystem $(HAL)/Inc/Legacy \
+            -isystem $(CMSIS)/Include -isystem $(CMSIS)/Device/ST/STM32F4xx/Include
+ARM_FLAGS := $(CPU) $(DEFINES) $(INCLUDES) -std=gnu11 -Os -g3 -Wall \
+             -ffunction-sections -fdata-sections -MD -MP --specs=nano.specs
+
+ifeq ($(wildcard $(HAL)/Inc/stm32f4xx_hal.h),)
+firmware:
+	@echo "Missing STM32 drivers. Run 'make deps' or set CUBE_DIR to your STM32CubeF4 root."
+	@exit 1
+else
+firmware: $(TARGET).bin
+	$(CROSS_COMPILE)size $(TARGET).elf
 endif
-ifneq ($(strip $(S_UPPER_DEPS)),)
--include $(S_UPPER_DEPS)
-endif
-ifneq ($(strip $(C_DEPS)),)
--include $(C_DEPS)
-endif
-endif
 
--include ../makefile.defs
+$(OUT) build:
+	mkdir -p $@
 
-OPTIONAL_TOOL_DEPS := \
-$(wildcard ../makefile.defs) \
-$(wildcard ../makefile.init) \
-$(wildcard ../makefile.targets) \
+$(OUT)/%.o: Core/Src/%.c makefile | $(OUT)
+	$(ARM_CC) $(ARM_FLAGS) -Wextra -Wformat=2 -Werror -c $< -o $@
 
+$(HAL_OBJECTS): $(OUT)/%.o: $(HAL)/Src/%.c makefile | $(OUT)
+	$(ARM_CC) $(ARM_FLAGS) -c $< -o $@
 
-BUILD_ARTIFACT_NAME := oled_project
-BUILD_ARTIFACT_EXTENSION := elf
-BUILD_ARTIFACT_PREFIX :=
-BUILD_ARTIFACT := $(BUILD_ARTIFACT_PREFIX)$(BUILD_ARTIFACT_NAME)$(if $(BUILD_ARTIFACT_EXTENSION),.$(BUILD_ARTIFACT_EXTENSION),)
+$(OUT)/startup.o: Core/Startup/startup_stm32f401retx.s makefile | $(OUT)
+	$(ARM_CC) $(CPU) -c $< -o $@
 
-# Add inputs and outputs from these tool invocations to the build variables 
-EXECUTABLES += \
-oled_project.elf \
+$(TARGET).elf: $(OBJECTS) $(LINKER)
+	$(ARM_CC) $(CPU) -T$(LINKER) -Wl,--gc-sections,-Map=$(TARGET).map \
+		--specs=nano.specs --specs=nosys.specs $(OBJECTS) -o $@
 
-MAP_FILES += \
-oled_project.map \
+$(TARGET).bin: $(TARGET).elf
+	$(CROSS_COMPILE)objcopy -O binary $< $@
 
-SIZE_OUTPUT += \
-default.size.stdout \
+-include $(OBJECTS:.o=.d)
 
-OBJDUMP_LIST += \
-oled_project.list \
+TEST_SRC := tests/test_voltmeter.c Core/Src/voltmeter.c Core/Src/ssd1306.c
+TEST_DEPS := $(TEST_SRC) tests/fakes/stm32f4xx_hal.h Core/Inc/voltmeter.h Core/Inc/ssd1306.h makefile
+TEST_FLAGS := -DVOLTMETER_VREF_MV=$(VREF_MV) -std=c11 -Itests/fakes -ICore/Inc -Wall -Wextra -Werror -Wformat=2 -Wpedantic
 
+test: build/test_voltmeter-$(VREF_MV)
+	./$<
 
-# All Target
-all: main-build
+sanitize: build/test_sanitize-$(VREF_MV)
+	./$<
 
-# Main-build Target
-main-build: oled_project.elf secondary-outputs
+build/test_voltmeter-$(VREF_MV): $(TEST_DEPS) | build
+	$(CC) $(TEST_FLAGS) -O2 $(TEST_SRC) -o $@
 
-# Tool invocations
-oled_project.elf oled_project.map: $(OBJS) $(USER_OBJS) C:\stm32\ project\oled_project\STM32F401RETX_FLASH.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
-	arm-none-eabi-gcc -o "oled_project.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m4 -T"C:\stm32 project\oled_project\STM32F401RETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="oled_project.map" -Wl,--gc-sections -static -z noexecstack --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
-	@echo 'Finished building target: $@'
-	@echo ' '
+build/test_sanitize-$(VREF_MV): $(TEST_DEPS) | build
+	$(CC) $(TEST_FLAGS) -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+		-fno-omit-frame-pointer $(TEST_SRC) -o $@
 
-default.size.stdout: $(EXECUTABLES) makefile objects.list $(OPTIONAL_TOOL_DEPS)
-	arm-none-eabi-size  $(EXECUTABLES)
-	@echo 'Finished building: $@'
-	@echo ' '
-
-oled_project.list: $(EXECUTABLES) makefile objects.list $(OPTIONAL_TOOL_DEPS)
-	arm-none-eabi-objdump -h -S $(EXECUTABLES) > "oled_project.list"
-	@echo 'Finished building: $@'
-	@echo ' '
-
-# Other Targets
 clean:
-	-$(RM) default.size.stdout oled_project.elf oled_project.list oled_project.map
-	-@echo ' '
-
-secondary-outputs: $(SIZE_OUTPUT) $(OBJDUMP_LIST)
-
-fail-specified-linker-script-missing:
-	@echo 'Error: Cannot find the specified linker script. Check the linker settings in the build configuration.'
-	@exit 2
-
-warn-no-linker-script-specified:
-	@echo 'Warning: No linker script specified. Check the linker settings in the build configuration.'
-
-.PHONY: all clean dependents main-build fail-specified-linker-script-missing warn-no-linker-script-specified
-
--include ../makefile.targets
+	rm -rf build
