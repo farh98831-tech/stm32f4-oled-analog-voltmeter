@@ -1,0 +1,17 @@
+# Local toolchain and CubeMX output
+/build/
+/Drivers/
+/Debug/
+/Release/
+/.settings/
+/.metadata/
+*.o
+*.d
+*.elf
+*.map
+*.list
+*.bin
+*.hex
+*.su
+*.cyclo
+/.deps/
